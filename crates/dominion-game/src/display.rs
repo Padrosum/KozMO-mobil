@@ -19,6 +19,10 @@ use std::path::PathBuf;
 pub const DESIGN_WIDTH: f32 = 1600.0;
 pub const DESIGN_HEIGHT: f32 = 1080.0;
 
+/// Lowest automatic scale. Small tablets and phones in landscape are only about
+/// 400 to 600 logical pixels tall, so the floor must allow the whole canvas to fit.
+pub const MIN_RESOLUTION_SCALE: f32 = 0.35;
+
 /// Text-size presets offered in the settings menu.
 pub const TEXT_SCALE_STEPS: [f32; 5] = [0.9, 1.0, 1.15, 1.3, 1.5];
 
@@ -134,7 +138,7 @@ pub fn resolution_scale(logical_width: f32, logical_height: f32) -> f32 {
     }
     (logical_height / DESIGN_HEIGHT)
         .min(logical_width / DESIGN_WIDTH)
-        .clamp(0.6, 4.0)
+        .clamp(MIN_RESOLUTION_SCALE, 4.0)
 }
 
 /// Current automatic scale (without the text preference), for other systems.
@@ -246,6 +250,9 @@ mod tests {
         // Narrow tiled windows are limited by width so both side panels still fit.
         assert!((resolution_scale(1240.0, 1304.0) - 0.775).abs() < 1e-3);
         assert_eq!(resolution_scale(0.0, 0.0), 1.0);
+        // Small tablet (1340x800 at 213 dpi) and phone (2400x1080 at 420 dpi) in landscape.
+        assert!((resolution_scale(1006.0, 600.0) - 0.5556).abs() < 1e-3);
+        assert!((resolution_scale(914.0, 411.0) - 0.3806).abs() < 1e-3);
     }
 
     #[test]
