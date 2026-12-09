@@ -23,7 +23,14 @@ impl Plugin for CosmicAudioPlugin {
                 Startup,
                 (setup_procedural_synth_bank, music::start_music_render),
             )
-            .add_systems(Update, (play_pending_cosmic_sfx, music::drive_music));
+            .add_systems(
+                Update,
+                (
+                    play_pending_cosmic_sfx,
+                    music::drive_music,
+                    pause_audio_in_background,
+                ),
+            );
     }
 }
 
@@ -334,6 +341,22 @@ fn synth_glide(f_start: f32, f_end: f32, duration_secs: f32, amp: f32, shimmer: 
     }
 
     out
+}
+
+/// Android keeps playing a backgrounded app's audio; iOS pauses it itself.
+fn pause_audio_in_background(
+    mut lifecycle: MessageReader<bevy::window::AppLifecycle>,
+    sinks: Query<&bevy::audio::AudioSink>,
+) {
+    use bevy::audio::AudioSinkPlayback;
+    use bevy::window::AppLifecycle;
+    for event in lifecycle.read() {
+        match event {
+            AppLifecycle::Suspended => sinks.iter().for_each(|sink| sink.pause()),
+            AppLifecycle::Running => sinks.iter().for_each(|sink| sink.play()),
+            AppLifecycle::Idle | AppLifecycle::WillSuspend | AppLifecycle::WillResume => {}
+        }
+    }
 }
 
 #[cfg(test)]

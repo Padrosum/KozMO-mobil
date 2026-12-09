@@ -12,3 +12,7 @@ dominion-sim.workspace = true
 dominion-content.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+
+# On Android the save directory comes from the activity (bevy::android::ANDROID_APP).
+[target.'cfg(target_os = "android")'.dependencies]
+bevy = { workspace = true, features = ["android-game-activity"] }

@@ -77,7 +77,7 @@ impl Plugin for CosmicUiPlugin {
                     refresh_gameplay_hud_visibility,
                     animate_main_menu_entry,
                     refresh_pantheon_card,
-                    handle_ui_pointer_and_scroll,
+                    handle_ui_pointer_and_scroll.after(crate::map::touch::read_touch_gestures),
                 ),
             );
     }

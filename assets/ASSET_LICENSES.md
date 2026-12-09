@@ -16,5 +16,6 @@
 | `assets/art/events/*.svg` | KozMO / Eternal Dominion Projesi (Özgün Geometrik Vektör) | CC-BY-SA-4.0 / GPL-3.0-or-later | 2026-10-22 | Kozmik olay uyarı ikonları |
 | `assets/art/ui/*.svg` | KozMO / Eternal Dominion Projesi (Özgün Geometrik Vektör) | CC-BY-SA-4.0 / GPL-3.0-or-later | 2026-10-22 | Ruh, Nüfuz ve Kozmik Öz kaynak sembolleri |
 | `assets/art/logos/*.svg` | KozMO / Eternal Dominion Projesi (Özgün Geometrik Vektör) | CC-BY-SA-4.0 / GPL-3.0-or-later | 2026-10-22 | KozMO ana mühür logosu |
+| `android/app/src/main/res/mipmap-*/ic_launcher.png` | KozMO / Eternal Dominion Projesi (`kozmo_icon.svg`'den rsvg-convert ile üretildi) | CC-BY-SA-4.0 / GPL-3.0-or-later | 2026-12-09 | Android başlatıcı simgesi (48–192 px) |
 | `docs/screenshots/*.png` | KozMO / Eternal Dominion Projesi (oyun içi ekran görüntüleri) | CC-BY-SA-4.0 / GPL-3.0-or-later | 2026-10-30 | README tanıtımı için gerçek oyun içi görüntüler (1600 px, optimize PNG) |
 | `crates/dominion-game/src/audio/music.rs` (çalışma anında üretilir, dosya yok) | KozMO / Eternal Dominion Projesi (özgün prosedürel beste, Asya ile kodlandı) | Projenin lisansı (CC-BY-SA-4.0 / GPL-3.0-or-later) | 2026-12-08 | Arka plan müziği "Kozmik Sükûnet": 128 sn kesintisiz döngü; akor dizisi, melodi ve bütün sesler koddan sentezlenir, örnek ses, kayıt ya da üçüncü taraf malzeme içermez |

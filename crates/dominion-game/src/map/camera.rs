@@ -86,6 +86,7 @@ pub(super) fn control_cosmic_camera(
     mut camera_q: Single<(&mut Transform, &mut Projection), With<CosmicMapCamera>>,
     window: Single<&Window, With<bevy::window::PrimaryWindow>>,
     pointer_over_ui: Res<PointerOverUi>,
+    touch: Res<TouchGestures>,
     mut dev_zoom_frames: Local<u32>,
 ) {
     if runtime.show_main_menu {
@@ -113,7 +114,8 @@ pub(super) fn control_cosmic_camera(
         || keys.pressed(KeyCode::KeyD)
         || keys.pressed(KeyCode::ArrowRight)
         || mouse_buttons.pressed(MouseButton::Right)
-        || mouse_buttons.pressed(MouseButton::Middle);
+        || mouse_buttons.pressed(MouseButton::Middle)
+        || touch.map_gesture;
 
     if manual_pan_input {
         runtime.camera_snap_target = None;
@@ -151,6 +153,10 @@ pub(super) fn control_cosmic_camera(
             let base = runtime.camera_zoom_target.unwrap_or(ortho.scale);
             runtime.camera_zoom_target = Some((base * factor).clamp(0.45, MAX_ZOOM_OUT));
         }
+        if (touch.pinch - 1.0).abs() > 1e-4 {
+            runtime.camera_zoom_target = None;
+            ortho.scale = (ortho.scale * touch.pinch).clamp(0.45, MAX_ZOOM_OUT);
+        }
         if keys.just_pressed(KeyCode::Home) || keys.just_pressed(KeyCode::KeyR) {
             runtime.camera_snap_target = Some(Vec2::ZERO);
             runtime.camera_zoom_target = Some(1.0);
@@ -187,6 +193,10 @@ pub(super) fn control_cosmic_camera(
         transform.translation.y += mouse_motion.delta.y * world_per_pixel;
     }
 
+    // The map follows the finger.
+    transform.translation.x -= touch.pan_px.x * world_per_pixel;
+    transform.translation.y += touch.pan_px.y * world_per_pixel;
+
     transform.translation.x = transform.translation.x.clamp(-750.0, 750.0);
     transform.translation.y = transform.translation.y.clamp(-750.0, 750.0);
 }
@@ -204,6 +214,8 @@ fn point_to_segment_distance(p: Vec2, a: Vec2, b: Vec2) -> f32 {
 
 pub(super) fn pick_universe_node_on_click(
     mouse_buttons: Res<ButtonInput<MouseButton>>,
+    touch: Res<TouchGestures>,
+    ui_scale: Res<UiScale>,
     window_q: Single<&Window>,
     camera_q: Single<(&Camera, &GlobalTransform), With<CosmicMapCamera>>,
     mut runtime: ResMut<GameRuntimeState>,
@@ -214,7 +226,8 @@ pub(super) fn pick_universe_node_on_click(
         return;
     }
     let window = *window_q;
-    let Some(cursor_pos) = window.cursor_position() else {
+    // A tap acts as a click at that spot; touchscreens have no hovering cursor.
+    let Some(cursor_pos) = touch.tap.or_else(|| window.cursor_position()) else {
         runtime.hovered_universe_id = None;
         runtime.hovered_gateway = None;
         return;
@@ -223,10 +236,12 @@ pub(super) fn pick_universe_node_on_click(
     // Ignore cursor inside the Top Bar, Left Panel, Right Panel, or Bottom Event Log
     let win_w = window.width();
     let win_h = window.height();
-    let left_panel_w = 230.0;
-    let right_panel_w = 370.0;
-    let top_bar_h = 56.0;
-    let bottom_bar_h = 98.0;
+    // HUD sizes are in UI units; UiScale shrinks them on tablets and grows them on 4K.
+    let ui = ui_scale.0;
+    let left_panel_w = 230.0 * ui;
+    let right_panel_w = 370.0 * ui;
+    let top_bar_h = 56.0 * ui;
+    let bottom_bar_h = 98.0 * ui;
 
     if cursor_pos.x < left_panel_w
         || cursor_pos.x > (win_w - right_panel_w)
@@ -294,7 +309,7 @@ pub(super) fn pick_universe_node_on_click(
     }
     runtime.hovered_gateway = best_gateway.map(|(pair, _)| pair);
 
-    if !mouse_buttons.just_pressed(MouseButton::Left) {
+    if !mouse_buttons.just_pressed(MouseButton::Left) && touch.tap.is_none() {
         return;
     }
 

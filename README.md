@@ -1,5 +1,7 @@
 # KozMO
 
+> **Bu depo KozMO'nun mobil (Android) portu.** Ana oyun ve masaüstü sürümleri [Padrosum/KozMO](https://github.com/Padrosum/KozMO) deposunda. Android derlemesi, dokunmatik kontroller ve imzalama için [`android/README.md`](android/README.md).
+
 **Eternal Dominion.** Altmış evrenlik bir havuzda uyanan genç bir tanrısın. Sekiz eski tanrı aynı havuzu istiyor.
 
 [![CI](https://github.com/Padrosum/KozMO/actions/workflows/ci.yml/badge.svg)](https://github.com/Padrosum/KozMO/actions/workflows/ci.yml)
@@ -38,6 +40,8 @@ Derlemeden oynamak istersen hazır paketler (**v0.4.0**):
 | Linux x86_64 | [KozMO-linux-x86_64.tar.gz](https://github.com/Padrosum/KozMO/releases/download/v0.4.0/KozMO-linux-x86_64.tar.gz) | Arşivi aç, `dominion-game` dosyasını çalıştır. |
 | Windows x86_64 | [KozMO-windows-x86_64.zip](https://github.com/Padrosum/KozMO/releases/download/v0.4.0/KozMO-windows-x86_64.zip) | Klasöre çıkar, `dominion-game.exe` dosyasını çalıştır. İmzasız olduğu için SmartScreen uyarırsa "Ek bilgi", ardından "Yine de çalıştır". |
 | macOS (Apple Silicon) | [KozMO-macos-arm64.tar.gz](https://github.com/Padrosum/KozMO/releases/download/v0.4.0/KozMO-macos-arm64.tar.gz) | CI tarafından derlenir, henüz denenmedi. |
+
+**Android** (tablet, arm64, Android 12+): APK bir sonraki sürümle gelecek. Şimdiden kaynaktan derlemek için [`android/README.md`](android/README.md); haritada tek parmak kaydırır, iki parmak yakınlaştırır, kısa dokunuş seçer.
 
 Oyun monitörün kendi çözünürlüğünde kenarsız tam ekran açılır; `F11` pencereye geçirir. Kayıtlar Linux'ta `~/.local/share/kozmo/saves`, Windows'ta `%APPDATA%\kozmo\saves` klasöründedir.
 
@@ -146,6 +150,8 @@ Klonladığın depodan sisteme kurmak ve uygulama menüsüne eklemek için `./in
 crates/dominion-sim/      simülasyon çekirdeği (Bevy bağımlılığı yok)
 crates/dominion-content/  içerik: evren türleri, güçler, senaryolar, Wiki
 crates/dominion-game/     Bevy sunum katmanı: harita, arayüz, ses, kayıt
+crates/kozmo-android/     Android giriş noktası (libkozmo.so)
+android/                  Android Gradle projesi (APK)
 tests/                    motordan bağımsız simülasyon, ekonomi ve kayıt testleri
 ```
 
@@ -155,7 +161,7 @@ cargo clippy --workspace --all-targets -- -D warnings
 cargo run --release -p dominion-sim --example balance -- --seeds 100 --policy all --actions 6 --reserve-after 2   # denge raporu
 ```
 
-Her push'ta CI biçim, lint ve testleri çalıştırır, ardından Linux, Windows ve macOS paketlerini derler. `v*` etiketi bu paketleri bir GitHub sürümü olarak yayınlar.
+Her push'ta CI biçim, lint ve testleri çalıştırır, ardından Linux, Windows ve macOS paketlerini ve Android APK'sını derler. `v*` etiketi bu paketleri bir GitHub sürümü olarak yayınlar (APK yalnız imza sırları tanımlıysa).
 
 Belgeler: [`REHBER.md`](REHBER.md) (oyuncu rehberi) · [`DESIGN.md`](DESIGN.md) (tasarım yönü) · [`TASARIM.md`](TASARIM.md) (oyun tasarımı) · [`Geliştirme_Yol_Haritası.md`](Geliştirme_Yol_Haritası.md) · [sürüm notları](docs/surum-notlari/v0.4.0.md)
 

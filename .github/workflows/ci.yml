@@ -105,7 +105,7 @@ jobs:
           mkdir -p dist/${{ matrix.artifact_name }}
           cp target/release/${{ matrix.bin_name }} dist/${{ matrix.artifact_name }}/
           cp -r assets dist/${{ matrix.artifact_name }}/
-          cp README.md REHBER.md LICENSE DESIGN.md dist/${{ matrix.artifact_name }}/
+          cp README.md REHBER.md LICENSE COPYING DESIGN.md dist/${{ matrix.artifact_name }}/
           tar -czf ${{ matrix.artifact_name }}.tar.gz -C dist ${{ matrix.artifact_name }}
 
       - name: Package release bundle (Windows)
@@ -115,7 +115,7 @@ jobs:
           New-Item -ItemType Directory -Force -Path "dist/${{ matrix.artifact_name }}"
           Copy-Item "target/release/${{ matrix.bin_name }}" "dist/${{ matrix.artifact_name }}/"
           Copy-Item -Recurse "assets" "dist/${{ matrix.artifact_name }}/"
-          Copy-Item "README.md", "REHBER.md", "LICENSE", "DESIGN.md" "dist/${{ matrix.artifact_name }}/"
+          Copy-Item "README.md", "REHBER.md", "LICENSE", "COPYING", "DESIGN.md" "dist/${{ matrix.artifact_name }}/"
           Compress-Archive -Path "dist/${{ matrix.artifact_name }}" -DestinationPath "${{ matrix.artifact_name }}.zip"
 
       - name: Upload build artifact
@@ -129,5 +129,72 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: ${{ matrix.artifact_name }}.${{ matrix.archive_ext }}
+          body_path: docs/surum-notlari/${{ github.ref_name }}.md
+          generate_release_notes: true
+
+  build-android:
+    name: Build Android APK (arm64)
+    needs: check-and-test
+    runs-on: ubuntu-latest
+    env:
+      # Optional repository secrets; without them the APK is built unsigned and
+      # is only uploaded as a workflow artifact, never attached to a release.
+      KOZMO_KEYSTORE_BASE64: ${{ secrets.KOZMO_KEYSTORE_BASE64 }}
+      KOZMO_KEYSTORE_PASSWORD: ${{ secrets.KOZMO_KEYSTORE_PASSWORD }}
+      KOZMO_KEY_ALIAS: ${{ secrets.KOZMO_KEY_ALIAS }}
+      KOZMO_KEY_PASSWORD: ${{ secrets.KOZMO_KEY_PASSWORD }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install JDK 17 (Gradle 8.6)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install Rust stable toolchain with the Android target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - name: Cache Cargo registry and build artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: android
+
+      - name: Install cargo-ndk
+        run: cargo install cargo-ndk --locked
+
+      - name: Build libkozmo.so (arm64, API 31)
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"
+          cargo ndk -t arm64-v8a -P 31 -o android/app/src/main/jniLibs \
+            build --locked --profile mobile -p kozmo-android
+
+      - name: Restore the release keystore
+        if: env.KOZMO_KEYSTORE_BASE64 != ''
+        run: |
+          echo "$KOZMO_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/kozmo-release.jks"
+          echo "KOZMO_KEYSTORE=$RUNNER_TEMP/kozmo-release.jks" >> "$GITHUB_ENV"
+
+      - name: Build the APK
+        working-directory: android
+        run: |
+          ./gradlew --no-daemon assembleRelease
+          APK=$(ls app/build/outputs/apk/release/*.apk | head -1)
+          cp "$APK" ../KozMO-android-arm64.apk
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: KozMO-android-arm64
+          path: KozMO-android-arm64.apk
+
+      - name: Attach the signed APK to the GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v') && env.KOZMO_KEYSTORE_BASE64 != ''
+        uses: softprops/action-gh-release@v2
+        with:
+          files: KozMO-android-arm64.apk
           body_path: docs/surum-notlari/${{ github.ref_name }}.md
           generate_release_notes: true

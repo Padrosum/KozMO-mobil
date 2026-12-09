@@ -333,6 +333,7 @@ type InspectorView = (InspectorTab, u32, usize, Option<(u32, u32)>);
 pub(super) fn handle_ui_pointer_and_scroll(
     hover_map: Res<bevy::picking::hover::HoverMap>,
     mouse_scroll: Res<bevy::input::mouse::AccumulatedMouseScroll>,
+    touch: Res<crate::map::TouchGestures>,
     runtime: Res<GameRuntimeState>,
     mut pointer_over_ui: ResMut<PointerOverUi>,
     q_nodes: Query<(), With<Node>>,
@@ -363,7 +364,7 @@ pub(super) fn handle_ui_pointer_and_scroll(
     let dy = match mouse_scroll.unit {
         bevy::input::mouse::MouseScrollUnit::Line => mouse_scroll.delta.y * 42.0,
         bevy::input::mouse::MouseScrollUnit::Pixel => mouse_scroll.delta.y,
-    };
+    } + touch.ui_scroll_px;
     for (entity, mut pos, computed) in &mut q_scroll {
         if reset && pos.y != 0.0 {
             pos.y = 0.0;

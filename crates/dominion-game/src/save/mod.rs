@@ -47,8 +47,14 @@ pub struct SavePlugin;
 
 impl Plugin for SavePlugin {
     fn build(&self, app: &mut App) {
-        app.init_resource::<AutosaveTracker>()
-            .add_systems(Update, (handle_save_load_hotkeys, autosave_on_interval));
+        app.init_resource::<AutosaveTracker>().add_systems(
+            Update,
+            (
+                handle_save_load_hotkeys,
+                autosave_on_interval,
+                autosave_when_backgrounded,
+            ),
+        );
     }
 }
 
@@ -84,6 +90,16 @@ fn resolve_save_dir(env: impl Fn(&str) -> Option<OsString>) -> PathBuf {
 }
 
 pub fn save_dir() -> PathBuf {
+    #[cfg(target_os = "android")]
+    if std::env::var_os(SAVE_DIR_ENV).is_none() {
+        // Android apps have no HOME; the activity's private storage survives updates.
+        if let Some(dir) = bevy::android::ANDROID_APP
+            .get()
+            .and_then(|app| app.internal_data_path())
+        {
+            return dir.join("saves");
+        }
+    }
     resolve_save_dir(|key| std::env::var_os(key))
 }
 
@@ -166,6 +182,32 @@ fn autosave_on_interval(
         return;
     }
     // Record the attempt either way so a failing disk does not retry every frame.
+    tracker.last_saved_tick = runtime.sim.tick;
+    if let Err(err) = write_slot(&runtime, SaveSlot::Auto) {
+        runtime.status_message = format!("Otomatik kayıt hatası: {err}");
+    }
+}
+
+/// Phones and tablets may kill a backgrounded game without warning, so it writes the
+/// autosave as soon as the OS announces suspension.
+fn autosave_when_backgrounded(
+    mut lifecycle: MessageReader<bevy::window::AppLifecycle>,
+    mut runtime: ResMut<GameRuntimeState>,
+    mut tracker: ResMut<AutosaveTracker>,
+) {
+    let suspending = lifecycle.read().any(|event| {
+        matches!(
+            event,
+            bevy::window::AppLifecycle::WillSuspend | bevy::window::AppLifecycle::Suspended
+        )
+    });
+    if !suspending
+        || runtime.show_main_menu
+        || runtime.sim.tick == 0
+        || !matches!(runtime.sim.outcome, GameOutcome::Ongoing)
+    {
+        return;
+    }
     tracker.last_saved_tick = runtime.sim.tick;
     if let Err(err) = write_slot(&runtime, SaveSlot::Auto) {
         runtime.status_message = format!("Otomatik kayıt hatası: {err}");

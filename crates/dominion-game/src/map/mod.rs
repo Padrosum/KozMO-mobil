@@ -6,6 +6,7 @@ mod camera;
 mod gizmos;
 mod labels;
 mod territories;
+pub mod touch;
 mod vfx;
 
 use camera::{control_cosmic_camera, pick_universe_node_on_click, setup_cosmic_map_camera};
@@ -14,6 +15,7 @@ use labels::sync_universe_map_labels;
 use territories::{
     spawn_capital_sigils, spawn_territory_layers, sync_capital_sigils, sync_territories,
 };
+pub use touch::TouchGestures;
 use vfx::{animate_floating_map_toasts, update_and_draw_map_vfx};
 
 pub struct CosmicMapPlugin;
@@ -63,6 +65,7 @@ impl Plugin for CosmicMapPlugin {
         // Semavi Kehribar & Obsidyen Tapınak arka planı (#0A0B10)
         app.insert_resource(ClearColor(Color::srgb_u8(0x0A, 0x0B, 0x10)))
             .init_resource::<PointerOverUi>()
+            .init_resource::<TouchGestures>()
             .add_systems(
                 Startup,
                 (
@@ -74,6 +77,9 @@ impl Plugin for CosmicMapPlugin {
             .add_systems(
                 Update,
                 (
+                    touch::read_touch_gestures
+                        .before(control_cosmic_camera)
+                        .before(pick_universe_node_on_click),
                     control_cosmic_camera,
                     pick_universe_node_on_click,
                     draw_cosmic_map_gizmos,

@@ -3,3 +3,8 @@
 /saves/*.tmp
 *.swp
 .DS_Store
+/android/.gradle/
+/android/app/build/
+/android/build/
+/android/app/src/main/jniLibs/
+/android/local.properties

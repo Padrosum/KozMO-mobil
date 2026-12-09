@@ -1,0 +1,18 @@
+[package]
+name = "kozmo-android"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Android entry point for KozMO: the native library GameActivity loads."
+publish = false
+
+[lib]
+# `libkozmo.so`, loaded by android/app's MainActivity.
+name = "kozmo"
+crate-type = ["cdylib"]
+
+# Everything is Android-only, so desktop workspace builds and tests stay as fast as before.
+[target.'cfg(target_os = "android")'.dependencies]
+bevy = { workspace = true, features = ["android-game-activity"] }
+dominion-game.workspace = true

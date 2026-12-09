@@ -1,0 +1,86 @@
+plugins {
+    alias(libs.plugins.android.application)
+}
+
+// The game version lives in the workspace Cargo.toml; the APK follows it.
+// versionCode: 0.4.0 -> 400, 1.2.3 -> 10203.
+def cargoVersion = (rootProject.file('../Cargo.toml').text =~ /(?m)^version\s*=\s*"(\d+)\.(\d+)\.(\d+)"/)
+if (!cargoVersion.find()) {
+    throw new GradleException('No version = "x.y.z" in Cargo.toml')
+}
+def (major, minor, patch) = [1, 2, 3].collect { cargoVersion.group(it) as int }
+
+// Release signing comes from the environment (CI secrets or a local shell):
+// KOZMO_KEYSTORE (path), KOZMO_KEYSTORE_PASSWORD, KOZMO_KEY_ALIAS, KOZMO_KEY_PASSWORD.
+// Without them, assembleRelease produces an unsigned APK.
+def keystorePath = System.getenv('KOZMO_KEYSTORE')
+
+android {
+    namespace 'io.github.padrosum.kozmo'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "io.github.padrosum.kozmo"
+        minSdk 31
+        targetSdk 34
+        versionCode major * 10000 + minor * 100 + patch
+        versionName "${major}.${minor}.${patch}"
+        ndk {
+            // Phones and tablets are arm64. For the emulator: ./gradlew -Pabis=arm64-v8a,x86_64 ...
+            abiFilters(*(project.findProperty('abis') ?: 'arm64-v8a').split(','))
+        }
+    }
+    signingConfigs {
+        release {
+            if (keystorePath) {
+                storeFile file(keystorePath)
+                storePassword System.getenv('KOZMO_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('KOZMO_KEY_ALIAS')
+                keyPassword System.getenv('KOZMO_KEY_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (keystorePath) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+    buildFeatures {
+        prefab true
+    }
+    // Compress libkozmo.so inside the APK: a much smaller download, unpacked at install.
+    packaging {
+        jniLibs {
+            useLegacyPackaging true
+        }
+    }
+    // cargo-ndk writes libkozmo.so here (see android/README.md).
+    sourceSets {
+        main {
+            jniLibs.srcDirs = ['src/main/jniLibs']
+            // GPL-3.0: the license text and asset credits travel inside every APK.
+            assets.srcDirs += ["$buildDir/generated/licenses"]
+        }
+    }
+}
+
+dependencies {
+    implementation libs.appcompat
+    implementation libs.games.activity
+}
+
+// Copies LICENSE (notice), COPYING (full GPL-3.0 text) and the asset license list into the APK's assets/licenses/.
+tasks.register('copyLicenses', Copy) {
+    from(rootProject.file('../LICENSE'))
+    from(rootProject.file('../COPYING'))
+    from(rootProject.file('../assets/ASSET_LICENSES.md'))
+    into("$buildDir/generated/licenses/licenses")
+}
+preBuild.dependsOn copyLicenses
