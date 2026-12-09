@@ -24,7 +24,7 @@ cd android && ./gradlew assembleRelease
 
 - `-P 31` uygulamanın en düşük Android sürümü (minSdk). `aaudio` ses kütüphanesi ancak bununla bağlanıyor.
 - `--profile mobile` (kök `Cargo.toml`): tam LTO, sembolsüz. Hızlı deneme derlemesi için `--release` yeterli.
-- Sürüm numarası kök `Cargo.toml`'dan geliyor: `0.5.0` → `versionName 0.5.0`, `versionCode 500`.
+- Sürüm numarası kök `Cargo.toml`'dan geliyor: `0.5.1` → `versionName 0.5.1`, `versionCode 501`.
 
 ## Emülatörde deneme
 
